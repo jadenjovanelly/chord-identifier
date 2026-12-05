@@ -1,0 +1,165 @@
+\documentclass[9pt,twocolumn]{extarticle}
+\usepackage[letterpaper,margin=0.5in,top=0.45in,bottom=0.45in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage[compact]{titlesec}
+\usepackage{enumitem}
+\usepackage[skip=2pt]{caption}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\columnsep}{0.22in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\titleformat{\section}{\normalsize\bfseries\scshape}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{3pt}{1.5pt}
+\setlist{nosep,leftmargin=1.1em}
+\renewcommand{\arraystretch}{1.02}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{empty}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+{\large\bfseries Guitar Chord Recognition from Audio: SVM vs.\ Neural Network on GuitarSet}\\[3pt]
+{\small Jaden Jovanelly \quad Jack Schaeffer \quad Joseph George \;\textbar\; CMPE-677 Machine Intelligence, RIT \;\textbar\; Project Proposal, October 30, 2026}
+\end{center}
+\vspace{2pt}}]
+
+\section{Project Goals}
+A short segment of guitar audio goes in, and the system names the chord: one of 24 classes (12 roots $\times$ \{major, minor\}). Two versions of the system are compared on the public GuitarSet dataset [1], both fed 12-bin chroma features pooled across frames (24-D mean and standard deviation):
+\begin{itemize}
+\item \textbf{Version A (classical):} 24-D chroma vector $\rightarrow$ soft-margin Support Vector Machine (SVM).
+\item \textbf{Version B (neural):} 24-D chroma vector $\rightarrow$ multilayer perceptron (MLP) trained with backpropagation.
+\end{itemize}
+Goals: (1) train and evaluate both architectures; (2) select model size and hyperparameters through systematic ablations; (3) explain performance differences using the bias-variance tradeoff; (4) evaluate robustness to acoustic domain shift between direct hexaphonic pickup and room microphone audio.
+
+\section{Methodology}
+\textbf{Data and labels (req.\ b).} GuitarSet's 180 rhythm comping (chord accompaniment) excerpts are cut at annotated chord boundaries, yielding one labeled segment per chord. Ground-truth performed chords are parsed into 24 triad classes using \texttt{mir\_eval} [6]: seventh chords collapse to their triad base (e.g., A:min7 $\rightarrow$ A:min; E:7 $\rightarrow$ E:maj); diminished, augmented, suspended, and unpitched segments are filtered out. Solo melodic excerpts are excluded to preserve polyphonic harmonic consistency.
+
+\textbf{Features.} Computed via \texttt{librosa} [7] and pooled across segment frames into mean and standard deviation vectors (24 features per segment). \emph{Chroma CQT} folds spectral energy into 12 octave-invariant pitch classes: compact, pitch-salient, and chord-shaped. A richer log-CQT spectrum (72 semitone bins, 144 pooled features) serves as an ablation and stretch goal.
+
+\textbf{Models (req.\ a).} Both architectures are grounded in statistical learning theory [8, 9] and implemented in \texttt{scikit-learn} [10]. \emph{Soft-margin SVM} [8] maximizes the decision margin; slack penalty $C$ regularizes margin width against training errors, and an RBF kernel handles nonlinear boundaries with one-vs-one multi-class voting ($24 \times 23 / 2 = 276$ binary classifiers). \emph{MLP} [9] comprises 1--2 hidden layers (ReLU/sigmoid), softmax output, and cross-entropy loss, trained via backpropagation with mini-batch gradient descent (Adam/SGD) and $L_2$ weight regularization ($\lambda$).
+\emph{Reference baseline:} Unsupervised chroma template matching [2], a linear discriminant with hand-set binary triad weights (root, third, fifth) and winner-takes-all cosine similarity.
+
+\textbf{Training and testing (req.\ c).} Six-fold \emph{leave-one-player-out} cross-validation (LOPO CV): train on five guitarists, evaluate on the unseen sixth. This protocol matches published literature on GuitarSet [3] and eliminates guitarist stylistic and timbral leakage between train and test splits. Hyperparameters are tuned via inner 5-fold \texttt{GroupKFold} strictly within training folds. Feature scalers are fit strictly inside each CV fold to prevent data snooping.
+
+\textbf{Metrics (req.\ c).} Evaluated via a $24 \times 24$ confusion matrix to identify harmonic confusions (e.g., relative major/minor pairs sharing two common pitches). Reported as mean $\pm$ std across the six folds:
+\begin{itemize}
+\item \emph{Overall Accuracy:} Trace over the sum of all confusion matrix entries.
+\item \emph{Macro-Averaged F1:} Unweighted mean of one-vs-rest F1 scores ($2\mathrm{TP}/(2\mathrm{TP} + \mathrm{FP} + \mathrm{FN})$) across all 24 classes. Chords are highly imbalanced across musical keys (e.g., C and G dominate blues and Pachelbel progressions), making Macro-F1 critical to prevent trivial majority-class bias.
+\end{itemize}
+
+\textbf{Ablations (req.\ d).}
+\begin{itemize}
+\item SVM: Regularization $C \in \{0.1, 1, 10, 100\}$, RBF kernel width $\gamma$, and linear vs.\ RBF kernel comparison.
+\item MLP: Hidden layer width (32--256), depth (1 vs.\ 2 layers), and $L_2$ weight regularization penalty $\lambda \in \{10^{-4}, 10^{-3}, 10^{-2}\}$.
+\item Data: 12-semitone circular chroma rotation applied strictly to training folds, expanding effective training data $12\times$.
+\item Features (stretch): Chroma (24-D) vs.\ log-CQT (144-D) $2 \times 2$ grid.
+\end{itemize}
+Validation curves plotting train and CV performance against $C$ and hidden layer width will illustrate the bias-variance tradeoff (under- vs.\ overfitting).
+
+
+\textbf{Comparisons (req.\ e).} (1) Version A (SVM) vs.\ Version B (MLP); (2) Acoustic domain shift robustness: train on room microphone recordings and test on hexaphonic pickup audio (and reverse), measuring generalization when the identically-distributed train/test assumption is broken; (3) Both models vs.\ unsupervised template matching [2] and majority-class guess.
+
+\textbf{Related work.} Fujishima [2] introduced chroma and template matching, our unsupervised baseline; Eppler et al.\ [4] benchmark real-time guitar chord detection using distance templates. Wiggins and Kim [3] established the 6-fold leave-one-player-out GuitarSet evaluation benchmark. Pedroza et al.\ [5] reported significant transcription degradation ($0.748 \rightarrow 0.447$ F1) under guitar tone and recording shifts, providing direct motivation for our mic vs.\ pickup robustness experiment. No published chord-classification benchmark on GuitarSet was found, so template matching [2] serves as the literature baseline.
+
+\section{Datasets, Code, and Environment}
+\textbf{Dataset:} GuitarSet [1]: 360 $\sim$30\,s acoustic-guitar excerpts by 6 players across 5 styles, 3 chord progressions, 2 tempi, and random keys, with synchronized microphone and hexaphonic-pickup audio and JAMS annotations (\url{https://zenodo.org/records/3371780}).
+\textbf{Code:} \texttt{mirdata} [5] (ingestion), \texttt{librosa} [7] (chroma features), \texttt{mir\_eval} [6] (Harte chord parsing), and \texttt{scikit-learn} [10] (pipelines, classifiers, CV). Reference architecture: TabCNN [3] (preprocessing and player splits).
+\textbf{Environment:} Python 3.11 (\texttt{cmpe677} conda environment), NumPy, SciPy, Matplotlib; local multicore CPU workstation with disk-cached features. Code on GitHub; paper in Overleaf (IEEE 2-column format).
+
+\begin{table}[h]
+\centering\footnotesize
+\caption*{\footnotesize\textbf{Table 1.} Anticipated experimental results (planning estimates).}
+\vspace{-3pt}
+\begin{tabularx}{\columnwidth}{@{}Y l Y@{}}
+\toprule
+Experiment / System & Metric & Expected Outcome \\
+\midrule
+Majority-Class Guess & Acc., Macro-F1 & Near-zero F1; floor to beat \\
+Template Baseline [2] (no train) & Acc., Macro-F1 & 45--55\% Acc, 0.40--0.50 F1 \\
+Version A: SVM on Chroma & Acc., Macro-F1 & 78--85\% Acc, 0.75--0.82 F1 \\
+Version B: MLP on Chroma & Acc., Macro-F1 & 77--84\% Acc, 0.74--0.81 F1 \\
+Ablations: Model Capacity & Accuracy & Low/high capacity hurts; peak mid \\
+Transposition Augmentation & Macro-F1 & $+2$ to $+5\%$ gain on rare roots \\
+Mic $\rightarrow$ Pickup Domain Shift & Acc.\ drop & $-8$ to $-15\%$ drop (timbral mismatch) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-8pt}
+\begin{table}[h]
+\centering\footnotesize
+\caption*{\footnotesize\textbf{Table 2.} Team member contributions.}
+\vspace{-3pt}
+\begin{tabularx}{\columnwidth}{@{}l Y@{}}
+\toprule
+Member & Primary Responsibilities \\
+\midrule
+Jaden J.  & Data pipeline, segmentation, label mapping, chroma extraction, baseline [2] \\
+Jack S.   & Version A (SVM), hyperparameter tuning, LOPO CV, domain shift test \\
+Joseph G. & Version B (MLP), backprop tuning, bias-variance curves, report figures \\
+All       & Theoretical analysis, experimental interpretation, report writing, proofreading \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-8pt}
+\begin{table}[h]
+\centering\footnotesize
+\caption*{\footnotesize\textbf{Table 3.} Project timeline and milestones.}
+\vspace{-3pt}
+\begin{tabularx}{\columnwidth}{@{}l Y@{}}
+\toprule
+Dates & Milestone \& Deliverable \\
+\midrule
+Oct 30 & Project Proposal submitted (15\%) \\
+Nov 2--8 & Environment configured; GuitarSet downloaded; features cached \\
+Nov 9--15 & Template baseline [2] and Version A (SVM LOPO CV) verified \\
+Nov 16--19 & Version B (MLP) preliminary training and tuning \\
+\textbf{Nov 20} & \textbf{Status Report submitted (5\%)} (baseline, A, B preliminary results) \\
+Nov 21--30 & Complete ablations (regularization, augmentation) and domain shift \\
+Dec 1--6 & Generate IEEE figures (confusion matrix, tuning curves) and error analysis \\
+Dec 7--10 & Write and proofread 4-page IEEE final report; package codebase \\
+\textbf{Dec 11} & \textbf{Final Report (70\%), Overleaf project, and code submitted} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section*{References \& Related Work Annotations}
+\footnotesize
+\begin{enumerate}[label={[\arabic*]},leftmargin=1.8em,itemsep=3.5pt]
+\item Q. Xi, R. M. Bittner, J. Pauwels, X. Ye, and J. P. Bello, ``GuitarSet: A dataset for guitar transcription,'' in \emph{Proc. 19th Int. Soc. Music Inf. Retrieval Conf. (ISMIR)}, Paris, France, 2018, pp.~453--460. Data: \url{https://zenodo.org/records/3371780}; Repo: \url{https://github.com/marl/guitarset}\\
+\textbf{Relevance:} Serves as the primary experimental dataset, providing synchronized dual-channel (room mic and hexaphonic pickup) audio and time-aligned JAMS chord annotations across 6 guitarists.
+
+\item T. Fujishima, ``Realtime chord recognition of musical sound: A system using Common Lisp Music,'' in \emph{Proc. Int. Computer Music Conf. (ICMC)}, Beijing, China, 1999, pp.~464--467.\\
+\textbf{Relevance:} Formulated 12-bin Pitch Class Profiles (chroma) and binary triad template matching; serves as our foundational unsupervised literature baseline.
+
+\item A. Wiggins and Y. E. Kim, ``Guitar tablature estimation with a convolutional neural network,'' in \emph{Proc. 20th Int. Soc. Music Inf. Retrieval Conf. (ISMIR)}, Delft, Netherlands, 2019, pp.~284--291. Code: \url{https://github.com/andywiggins/tab-cnn}\\
+\textbf{Relevance:} Established the 6-fold leave-one-player-out cross-validation partitioning standard on GuitarSet to prevent guitarist leakage, which our evaluation protocol strictly adopts.
+
+\item A. Eppler, A. M{\"a}nnchen, J. Abe{\ss}er, S. Grollmisch, and C. Wei{\ss}, ``A real-time system for hands-free guitar loop recording and detection of chords and rhythm styles,'' in \emph{Proc. ISMIR Late-Breaking Demos}, New York, NY, 2016.\\
+\textbf{Relevance:} Benchmarks practical real-time acoustic guitar chord recognition using template matching restricted to the guitar's fundamental register (82--1319\,Hz).
+
+\item H. Pedroza, W. Abreu, R. M. Corey, and I. R. Roman, ``Leveraging real electric guitar tones and effects to improve robustness in guitar tablature transcription modeling,'' in \emph{Proc. 27th Int. Conf. Digital Audio Effects (DAFx)}, Guildford, UK, 2024, pp.~112--119. \url{https://arxiv.org/abs/2405.14679}\\
+\textbf{Relevance:} Showed severe accuracy degradation ($0.748 \rightarrow 0.447$ F1) under guitar tone and recording chain mismatch, providing direct empirical motivation for our mic vs.\ pickup domain shift evaluation.
+
+\item C. Raffel et al., ``mir\_eval: A transparent implementation of common MIR metrics,'' in \emph{Proc. 15th Int. Soc. Music Inf. Retrieval Conf. (ISMIR)}, Taipei, Taiwan, 2014, pp.~367--372. \url{https://github.com/craffel/mir_eval}\\
+\textbf{Relevance:} Standardizes the parsing and mapping of Harte chord syntax, triad quality extraction, and major/minor evaluation logic.
+
+\item B. McFee et al., ``librosa: Audio and music signal analysis in Python,'' in \emph{Proc. 14th Python in Science Conf. (SciPy)}, Austin, TX, 2015, pp.~18--25. \url{https://github.com/librosa/librosa}\\
+\textbf{Relevance:} Core digital signal processing library utilized to extract 12-bin Chroma CQT features, compute segment frame statistics, and execute spectral transforms.
+
+\item C. Cortes and V. Vapnik, ``Support-vector networks,'' \emph{Machine Learning}, vol.~20, no.~3, pp.~273--297, 1995. \url{https://doi.org/10.1007/BF00994018}\\
+\textbf{Relevance:} Foundational paper establishing soft-margin Support Vector Machines, slack penalty $C$, and kernel methods utilized in Version A.
+
+\item D. E. Rumelhart, G. E. Hinton, and R. J. Williams, ``Learning representations by back-propagating errors,'' \emph{Nature}, vol.~323, no.~6088, pp.~533--536, 1986. \url{https://doi.org/10.1038/323533a0}\\
+\textbf{Relevance:} Seminal work introducing backpropagation and gradient descent optimization for multi-layer perceptron neural networks utilized in Version B.
+
+\item F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011. \url{https://scikit-learn.org}\\
+\textbf{Relevance:} Machine learning library providing optimized implementations of \texttt{SVC}, \texttt{MLPClassifier}, and nested grouped cross-validation pipelines.
+\end{enumerate}
+
+\end{document}

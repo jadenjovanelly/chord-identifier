@@ -1,0 +1,391 @@
+{
+  "n_known": 1549,
+  "n_unknown": 611,
+  "n_unknown_scored": 400,
+  "folds": [
+    {
+      "player": 0,
+      "threshold": 0.62,
+      "fallback": {
+        "threshold": 0.62,
+        "right_overall": 0.784375,
+        "known_named": 0.8981818181818182,
+        "acc_named": 0.9352226720647774,
+        "unknown_rejected": 0.4444444444444444,
+        "wrong_name": 0.128125
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.76875,
+        "known_named": 1.0,
+        "acc_named": 0.8945454545454545,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.23125
+      }
+    },
+    {
+      "player": 1,
+      "threshold": 0.63,
+      "fallback": {
+        "threshold": 0.63,
+        "right_overall": 0.7577464788732394,
+        "known_named": 0.8253968253968254,
+        "acc_named": 0.9692307692307692,
+        "unknown_rejected": 0.425,
+        "wrong_name": 0.08732394366197183
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.8169014084507042,
+        "known_named": 1.0,
+        "acc_named": 0.9206349206349206,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.18309859154929578
+      }
+    },
+    {
+      "player": 2,
+      "threshold": 0.52,
+      "fallback": {
+        "threshold": 0.52,
+        "right_overall": 0.49572649572649574,
+        "known_named": 0.9502762430939227,
+        "acc_named": 0.8837209302325582,
+        "unknown_rejected": 0.12941176470588237,
+        "wrong_name": 0.47863247863247865
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.4415954415954416,
+        "known_named": 1.0,
+        "acc_named": 0.856353591160221,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.5584045584045584
+      }
+    },
+    {
+      "player": 3,
+      "threshold": 0.58,
+      "fallback": {
+        "threshold": 0.58,
+        "right_overall": 0.6802507836990596,
+        "known_named": 0.8551236749116607,
+        "acc_named": 0.8512396694214877,
+        "unknown_rejected": 0.3055555555555556,
+        "wrong_name": 0.19122257053291536
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.6927899686520376,
+        "known_named": 1.0,
+        "acc_named": 0.7809187279151943,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.3072100313479624
+      }
+    },
+    {
+      "player": 4,
+      "threshold": 0.6,
+      "fallback": {
+        "threshold": 0.6,
+        "right_overall": 0.7206349206349206,
+        "known_named": 0.8844621513944223,
+        "acc_named": 0.918918918918919,
+        "unknown_rejected": 0.359375,
+        "wrong_name": 0.1873015873015873
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.6984126984126984,
+        "known_named": 1.0,
+        "acc_named": 0.8764940239043825,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.30158730158730157
+      }
+    },
+    {
+      "player": 5,
+      "threshold": 0.59,
+      "fallback": {
+        "threshold": 0.59,
+        "right_overall": 0.6782006920415224,
+        "known_named": 0.7991803278688525,
+        "acc_named": 0.8615384615384616,
+        "unknown_rejected": 0.6222222222222222,
+        "wrong_name": 0.1522491349480969
+      },
+      "no_fallback": {
+        "threshold": 0.0,
+        "right_overall": 0.6678200692041523,
+        "known_named": 1.0,
+        "acc_named": 0.7909836065573771,
+        "unknown_rejected": 0.0,
+        "wrong_name": 0.33217993079584773
+      }
+    }
+  ],
+  "fallback": {
+    "right_overall": [0.6861557284958729, 0.09338318834791616],
+    "known_named": [0.8687701734745836, 0.049438081236609456],
+    "acc_named": [0.903311903567829, 0.04172832209407132],
+    "unknown_rejected": [0.38100149782135073, 0.14922326838899808],
+    "wrong_name": [0.2041424525128417, 0.1277454800473427]
+  },
+  "no_fallback": {
+    "right_overall": [0.6810449310525057, 0.1183917943338845],
+    "known_named": [1.0, 0.0],
+    "acc_named": [0.8533217207862585, 0.05148599296730805],
+    "unknown_rejected": [0.0, 0.0],
+    "wrong_name": [0.3189550689474943, 0.1183917943338845]
+  },
+  "not_recognized_by_type": {
+    "power": {
+      "segments": 167,
+      "share": 0.18562874251497005
+    },
+    "sus": {
+      "segments": 64,
+      "share": 0.296875
+    },
+    "dim": {
+      "segments": 69,
+      "share": 0.5797101449275363
+    },
+    "aug": {
+      "segments": 8,
+      "share": 0.125
+    },
+    "single_note": {
+      "segments": 15,
+      "share": 0.6
+    },
+    "other": {
+      "segments": 77,
+      "share": 0.2727272727272727
+    },
+    "no_fifth": {
+      "segments": 211,
+      "share": 0.38388625592417064
+    }
+  },
+  "chords": [
+    {
+      "chord": "C",
+      "segments": 119,
+      "precision": 0.9152542372881356,
+      "recall": 0.907563025210084,
+      "f1": 0.9113924050632911,
+      "rating": "reliable",
+      "not_recognized": 0.1092436974789916
+    },
+    {
+      "chord": "Cm",
+      "segments": 19,
+      "precision": 0.5714285714285714,
+      "recall": 0.42105263157894735,
+      "f1": 0.48484848484848486,
+      "rating": "weak",
+      "not_recognized": 0.5789473684210527
+    },
+    {
+      "chord": "C#",
+      "segments": 90,
+      "precision": 0.8829787234042553,
+      "recall": 0.9222222222222223,
+      "f1": 0.9021739130434783,
+      "rating": "reliable",
+      "not_recognized": 0.1111111111111111
+    },
+    {
+      "chord": "C#m",
+      "segments": 41,
+      "precision": 0.7608695652173914,
+      "recall": 0.8536585365853658,
+      "f1": 0.8045977011494253,
+      "rating": "reliable",
+      "not_recognized": 0.21951219512195122
+    },
+    {
+      "chord": "D",
+      "segments": 72,
+      "precision": 0.8051948051948052,
+      "recall": 0.8611111111111112,
+      "f1": 0.8322147651006712,
+      "rating": "reliable",
+      "not_recognized": 0.19444444444444445
+    },
+    {
+      "chord": "Dm",
+      "segments": 30,
+      "precision": 0.8529411764705882,
+      "recall": 0.9666666666666667,
+      "f1": 0.90625,
+      "rating": "reliable",
+      "not_recognized": 0.03333333333333333
+    },
+    {
+      "chord": "D#",
+      "segments": 115,
+      "precision": 0.8803418803418803,
+      "recall": 0.8956521739130435,
+      "f1": 0.8879310344827587,
+      "rating": "reliable",
+      "not_recognized": 0.0782608695652174
+    },
+    {
+      "chord": "D#m",
+      "segments": 15,
+      "precision": 0.45454545454545453,
+      "recall": 0.3333333333333333,
+      "f1": 0.38461538461538464,
+      "rating": "weak",
+      "not_recognized": 0.3333333333333333
+    },
+    {
+      "chord": "E",
+      "segments": 91,
+      "precision": 0.7857142857142857,
+      "recall": 0.8461538461538461,
+      "f1": 0.8148148148148148,
+      "rating": "reliable",
+      "not_recognized": 0.16483516483516483
+    },
+    {
+      "chord": "Em",
+      "segments": 46,
+      "precision": 0.75,
+      "recall": 0.717391304347826,
+      "f1": 0.7333333333333333,
+      "rating": "fair",
+      "not_recognized": 0.2391304347826087
+    },
+    {
+      "chord": "F",
+      "segments": 138,
+      "precision": 0.9343065693430657,
+      "recall": 0.927536231884058,
+      "f1": 0.9309090909090909,
+      "rating": "reliable",
+      "not_recognized": 0.09420289855072464
+    },
+    {
+      "chord": "Fm",
+      "segments": 29,
+      "precision": 0.7777777777777778,
+      "recall": 0.7241379310344828,
+      "f1": 0.75,
+      "rating": "fair",
+      "not_recognized": 0.034482758620689655
+    },
+    {
+      "chord": "F#",
+      "segments": 94,
+      "precision": 0.8854166666666666,
+      "recall": 0.9042553191489362,
+      "f1": 0.8947368421052632,
+      "rating": "reliable",
+      "not_recognized": 0.09574468085106383
+    },
+    {
+      "chord": "F#m",
+      "segments": 16,
+      "precision": 1.0,
+      "recall": 0.5625,
+      "f1": 0.72,
+      "rating": "fair",
+      "not_recognized": 0.3125
+    },
+    {
+      "chord": "G",
+      "segments": 100,
+      "precision": 0.8932038834951457,
+      "recall": 0.92,
+      "f1": 0.9064039408866995,
+      "rating": "reliable",
+      "not_recognized": 0.09
+    },
+    {
+      "chord": "Gm",
+      "segments": 49,
+      "precision": 0.8297872340425532,
+      "recall": 0.7959183673469388,
+      "f1": 0.8125,
+      "rating": "reliable",
+      "not_recognized": 0.16326530612244897
+    },
+    {
+      "chord": "G#",
+      "segments": 85,
+      "precision": 0.826530612244898,
+      "recall": 0.9529411764705882,
+      "f1": 0.8852459016393442,
+      "rating": "reliable",
+      "not_recognized": 0.08235294117647059
+    },
+    {
+      "chord": "G#m",
+      "segments": 40,
+      "precision": 0.7586206896551724,
+      "recall": 0.55,
+      "f1": 0.6376811594202898,
+      "rating": "fair",
+      "not_recognized": 0.375
+    },
+    {
+      "chord": "A",
+      "segments": 96,
+      "precision": 0.8679245283018868,
+      "recall": 0.9583333333333334,
+      "f1": 0.9108910891089109,
+      "rating": "reliable",
+      "not_recognized": 0.10416666666666667
+    },
+    {
+      "chord": "Am",
+      "segments": 29,
+      "precision": 0.8571428571428571,
+      "recall": 0.6206896551724138,
+      "f1": 0.72,
+      "rating": "fair",
+      "not_recognized": 0.13793103448275862
+    },
+    {
+      "chord": "A#",
+      "segments": 96,
+      "precision": 0.8775510204081632,
+      "recall": 0.8958333333333334,
+      "f1": 0.8865979381443299,
+      "rating": "reliable",
+      "not_recognized": 0.125
+    },
+    {
+      "chord": "A#m",
+      "segments": 38,
+      "precision": 0.8787878787878788,
+      "recall": 0.7631578947368421,
+      "f1": 0.8169014084507042,
+      "rating": "reliable",
+      "not_recognized": 0.18421052631578946
+    },
+    {
+      "chord": "B",
+      "segments": 70,
+      "precision": 0.8769230769230769,
+      "recall": 0.8142857142857143,
+      "f1": 0.8444444444444444,
+      "rating": "reliable",
+      "not_recognized": 0.11428571428571428
+    },
+    {
+      "chord": "Bm",
+      "segments": 31,
+      "precision": 0.8518518518518519,
+      "recall": 0.7419354838709677,
+      "f1": 0.7931034482758621,
+      "rating": "fair",
+      "not_recognized": 0.16129032258064516
+    }
+  ],
+  "recall_major": 0.9039451114922813,
+  "recall_minor": 0.7075718015665796
+}

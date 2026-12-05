@@ -1,0 +1,173 @@
+\documentclass[conference]{IEEEtran}
+% Overleaf: upload this whole folder (main.tex, refs.bib, figures/). Compiler: pdfLaTeX.
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\graphicspath{{figures/}}
+
+% placeholder text for sections not drafted yet; delete when done
+\newcommand{\draft}[1]{\textcolor{gray}{\textit{[Draft: #1]}}}
+
+\begin{document}
+
+\title{Guitar Chord Recognition from Audio:\\SVM vs.\ Neural Network on GuitarSet}
+
+\author{\IEEEauthorblockN{Jaden Jovanelly, Jack Schaeffer, Joseph George}
+\IEEEauthorblockA{CMPE-677 Machine Intelligence, Rochester Institute of Technology}}
+
+\maketitle
+
+\begin{abstract}
+\draft{about 120 words: task, dataset, two models, evaluation on unseen guitarists, best result (MLP 85.3\% accuracy, macro-F1 0.783), one key finding.}
+\end{abstract}
+
+\section{Introduction}
+\draft{the problem; why it is hard; related work: Fujishima~\cite{fujishima1999} (chroma and template matching, our baseline) and Eppler et al.~\cite{eppler2016} (real-time guitar chord detection); what we did.}
+
+\section{Methodology}
+\draft{features (chroma CQT~\cite{mcfee2015librosa}, mean and standard deviation, z-score); Version A SVM~\cite{cortes1995svm}; Version B MLP~\cite{rumelhart1986backprop}; template baseline~\cite{fujishima1999}; ``not recognized'' answer. Implementation: scikit-learn~\cite{pedregosa2011sklearn}.}
+
+Soft-margin SVM:
+\begin{equation}
+\begin{split}
+&\min_{\mathbf{w},w_0,\boldsymbol{\xi}} \ \tfrac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_p \xi_p \\
+&\text{s.t.} \quad y^{(p)}\big(\mathbf{w}\cdot\mathbf{u}^{(p)}+w_0\big) \ge 1-\xi_p,\ \ \xi_p \ge 0
+\end{split}
+\end{equation}
+RBF kernel, with $\gamma = 1/(2\sigma^2)$:
+\begin{equation}
+K\big(\mathbf{u}^{(p)},\mathbf{u}^{(q)}\big) = \exp\!\left(-\frac{\|\mathbf{u}^{(p)}-\mathbf{u}^{(q)}\|^2}{2\sigma^2}\right)
+\end{equation}
+MLP loss (softmax cross-entropy with $L_2$ penalty):
+\begin{equation}
+\mathcal{L} = -\frac{1}{n}\sum_p\sum_k y_k^{(p)}\log\hat{y}_k^{(p)} + \frac{\lambda}{2n}\sum_{i,k} w_{k,i}^2
+\end{equation}
+
+\section{Experimental Setup}
+\draft{GuitarSet~\cite{xi2018guitarset}; label rule (third and fifth required, root may be left out; parsed with mir\_eval~\cite{raffel2014mireval}); leave-one-player-out with nested tuning; metrics; search ranges; software.}
+
+\begin{equation}
+F_1 = \frac{2\,TP}{2\,TP+FP+FN}
+\end{equation}
+
+\begin{table}[t]
+\centering
+\caption{Dataset: chord segments from the 180 GuitarSet comping recordings}
+\label{tab:data}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Segments used (major / minor) & 1{,}549 (1{,}166 / 383) \\
+Segments left out (not a major or minor chord) & 611 \\
+Segments per player (6 players) & 181 to 315 \\
+Segments per chord (24 chords) & 15 to 138 \\
+Median segment length & 2.2 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+\draft{main comparison; ablations and Fig.~\ref{fig:tuning}; recording change; per-chord results and fallback; examples (Fig.~\ref{fig:examples}).}
+
+\begin{table}[t]
+\centering
+\caption{Main results, mean $\pm$ std over the 6 held-out players (room-mic audio)}
+\label{tab:main}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+System & Accuracy (\%) & Macro-F1 \\
+\midrule
+Template matching~\cite{fujishima1999} & $76.0 \pm 8.0$ & $0.673 \pm 0.088$ \\
+Version A: SVM & $82.4 \pm 6.6$ & $0.736 \pm 0.065$ \\
+Version B: MLP & $\mathbf{85.3 \pm 5.1}$ & $\mathbf{0.783 \pm 0.062}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablations: macro-F1 (players better / same / worse than the main system)}
+\label{tab:ablations}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Change & SVM & MLP \\
+\midrule
+Main system (24 values) & 0.736 & 0.783 \\
+12 values (no std) & 0.781 (6/0/0) & 0.811 (4/0/2) \\
+Smaller settings added & 0.734 (0/5/1) & 0.783 (0/6/0) \\
+Learning rate tuned & n/a & 0.802 (2/4/0) \\
+Train on chords missing the fifth & 0.727 (2/0/4) & 0.777 (3/0/3) \\
+Chroma rotation & 0.790 (6/0/0) & 0.777 (4/0/2) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Recording change: macro-F1, training audio $\rightarrow$ test audio}
+\label{tab:recording}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Train $\rightarrow$ test & SVM & MLP \\
+\midrule
+mic $\rightarrow$ mic & 0.736 & 0.783 \\
+mic $\rightarrow$ pickup & 0.548 & 0.651 \\
+pickup $\rightarrow$ mic & 0.536 & 0.613 \\
+pickup $\rightarrow$ pickup & 0.742 & 0.813 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tuning_curves.png}
+\caption{Inner cross-validation macro-F1 against model capacity, averaged over the 6 folds.}
+\label{fig:tuning}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{examples.png}
+\caption{\draft{caption: mean chroma of four held-out segments (orange: notes of the true chord); the last two are labeled without their root.}}
+\label{fig:examples}
+\end{figure*}
+
+\section{Analysis of Results}
+\draft{SVM vs.\ MLP fold by fold; bias and variance; features; errors (Fig.~\ref{fig:confusion}); chords without a root; why the recording change hurts; per player; literature; limits.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confusion_mlp.png}
+\caption{MLP confusion matrix, pooled over the 6 held-out players (rows: true chord).}
+\label{fig:confusion}
+\end{figure}
+
+\section{Team Contributions}
+
+\begin{table}[h]
+\centering
+\caption{Contributions of each team member}
+\label{tab:team}
+\begin{tabular}{@{}lp{0.62\columnwidth}@{}}
+\toprule
+Member & Contributions \\
+\midrule
+Jaden Jovanelly & \draft{fill in} \\
+Jack Schaeffer & \draft{fill in} \\
+Joseph George & \draft{fill in} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusions and Future Work}
+\draft{three sentences of conclusions; future work: 7th chords, mixed recording sources, better unknown-chord detection, full tablature~\cite{wiggins2019tabcnn}.}
+
+\section*{Use of Generative AI}
+\draft{one sentence: AI tools were used with attribution; full transcripts are submitted with this report.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

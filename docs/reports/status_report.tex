@@ -1,0 +1,91 @@
+\documentclass[9pt,twocolumn]{extarticle}
+\usepackage[letterpaper,margin=0.5in,top=0.45in,bottom=0.45in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage[compact]{titlesec}
+\usepackage{enumitem}
+\usepackage[skip=2pt]{caption}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\columnsep}{0.22in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\titleformat{\section}{\normalsize\bfseries\scshape}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{3pt}{1.5pt}
+\setlist{nosep,leftmargin=1.1em}
+\renewcommand{\arraystretch}{1.02}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{empty}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+{\large\bfseries Guitar Chord Recognition from Audio: SVM vs.\ Neural Network on GuitarSet}\\[3pt]
+{\small Jaden Jovanelly \quad Jack Schaeffer \quad Joseph George \;\textbar\; CMPE-677 Machine Intelligence, RIT \;\textbar\; Status Report, November 20, 2026}
+\end{center}
+\vspace{2pt}}]
+
+\section{Project Summary and Changes}
+We classify segments of acoustic guitar audio from GuitarSet [1] into 24 chord classes (12 roots $\times$ \{major, minor\}). Each segment is one annotated chord from the 180 comping excerpts, represented by a 24-D chroma vector (12-bin chroma CQT, mean and standard deviation over the segment's frames), z-score normalized using training-fold statistics only. \emph{Version A} is a soft-margin SVM (slack penalty $C$; RBF kernel $K(\mathbf{u},\mathbf{u}')=\exp(-\|\mathbf{u}-\mathbf{u}'\|^2/2\sigma^2)$ or linear), extended to 24 classes by one-vs-one majority voting. \emph{Version B} is a multilayer perceptron (MLP) with sigmoid hidden units and a softmax output, trained by backpropagation on the cross-entropy loss with an $L_2$ weight penalty, using mini-batch gradient descent with momentum. Both are compared against chroma template matching [2] (a linear discriminant with hand-set weights) and a majority-class guess. Evaluation is six-fold cross-validation in which each fold is one guitarist (leave-one-player-out, LOPO), so no player is in both training and test data; hyperparameters are chosen by an inner 5-fold cross-validation over the five training players.
+
+\textbf{Changes since the proposal.}
+\begin{itemize}
+\item \emph{Label rule made explicit.} A performed chord is kept as major (minor) only if it contains the root, a major (minor) third and a perfect fifth; sevenths and extensions collapse to the triad, and enharmonic spellings (e.g., Db/C\#) share one class. Segments shorter than 0.25\,s are dropped. This keeps 1{,}549 segments (15 to 138 per class; 181 to 315 per player). Power chords (165 segments), half-diminished, suspended and augmented chords, and voicings that omit the fifth are dropped.
+\item \emph{Chroma alignment check.} The CQT starts at C2 (below the guitar's low E2); a synthetic C--E--G test tone confirms chroma bins 0, 4 and 7 are the strongest.
+\item \emph{MLP training settled.} The proposal listed ReLU/sigmoid units and Adam/SGD; we use sigmoid hidden units and mini-batch gradient descent with momentum (batch 32, learning rate 0.05, momentum 0.9), tuning hidden-layer size and the $L_2$ penalty.
+\item \emph{Scope.} The 144-D log-CQT feature comparison remains a stretch goal; the work below uses chroma only.
+\end{itemize}
+
+\section{Results So Far}
+The full pipeline (download, segmentation, feature caching, both baselines, and nested LOPO CV for both models) runs end to end on the room-microphone audio. Table~1 reports mean $\pm$ std over the six held-out players. Macro-F1 is the F1 score of each chord against all other chords, averaged with equal weight over the chords present in the test fold, so rare minor chords count as much as common major chords.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption*{\footnotesize\textbf{Table 1.} LOPO CV results, room microphone audio, 24-D chroma.}
+\vspace{-3pt}
+\begin{tabularx}{\columnwidth}{@{}Y c c@{}}
+\toprule
+System & Accuracy (\%) & Macro-F1 \\
+\midrule
+Majority-class guess & $9.0 \pm 0.9$ & $0.007 \pm 0.001$ \\
+Template matching [2] (no training) & $76.0 \pm 8.0$ & $0.673 \pm 0.088$ \\
+Version A: SVM (RBF) & $82.4 \pm 6.6$ & $0.736 \pm 0.065$ \\
+Version B: MLP & $\mathbf{85.3 \pm 5.1}$ & $\mathbf{0.783 \pm 0.062}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-6pt}
+
+\textbf{Observations.}
+\begin{itemize}
+\item Both learned models beat template matching (by 6 and 9 points of accuracy). The template baseline is much stronger than our planning estimate (45--55\%), so the margin for learning is smaller than expected.
+\item The MLP has higher macro-F1 than the SVM on 5 of 6 held-out players (mean gap 0.047), but the gap is smaller than the spread between players (about 0.06). Player 5 is hardest for both learned models (macro-F1: SVM 0.61, MLP 0.68).
+\item \emph{SVM ablation (inner CV, $\gamma=0.01$):} as $C$ rises from 0.1 to 1000, training macro-F1 goes from 0.36 to 1.00 while validation macro-F1 peaks at 0.71 ($C=10$) and then levels off. Small $C$ (wide margin, much slack) underfits; large $C$ fits the training set perfectly with no validation gain. The best linear kernel (0.70) is close to the best RBF kernel (0.71).
+\item \emph{MLP ablation (inner CV, best $L_2$ penalty per size):} the smallest network (16 hidden units) has the best validation macro-F1 (0.78, training 0.97); 32 to 128 units and two layers (64, 32) reach training F1 of 0.99--1.00 but only 0.75--0.76 validation F1, a clear sign of overfitting (high variance). The $L_2$ penalty $\lambda=0.01$ was chosen in every fold.
+\item \emph{Domain shift (first run, each fold's mic-tuned settings, no re-tuning):} training on room-mic audio and testing on pickup audio lowers macro-F1 from 0.736 to 0.548 (SVM) and from 0.783 to 0.651 (MLP); the reverse direction is similar (0.536 and 0.613). Template matching, which has nothing to train, scores 0.795 on pickup audio.
+\item \emph{Errors:} about half of the MLP's errors are major/minor mix-ups: 23\% same-root (e.g., G\#:min $\rightarrow$ G\#:maj) and 25\% relative pairs that share two notes (e.g., E:maj $\rightarrow$ C\#:min).
+\end{itemize}
+
+\section{Remaining Work and Challenges}
+\begin{itemize}
+\item \textbf{Grid refinement:} the MLP chose the smallest size tried (16 units) in 4 of 6 folds and the SVM chose the smallest $\gamma$ (widest kernel) in 2 of 6, so both grids will be extended toward lower capacity, and validation curves will show the full bias-variance trend.
+\item \textbf{Augmentation ablation:} circular chroma rotation applied only to training folds, aimed at the rare minor classes (as few as 15 segments).
+\item \textbf{Domain shift analysis:} explain the mic/pickup drop with listening examples and chroma comparisons of the same segments.
+\item \textbf{Label-rule ablation:} keep chords whose third is present but whose fifth is omitted, which adds data at the cost of a looser label definition.
+\item \textbf{Live demo (stretch):} a simple interface that records a strummed chord from a microphone and runs it through the same chroma pipeline and trained model. It is a demonstration only; live audio comes from a different guitar and room, so it is not part of the reported metrics.
+\item \textbf{Report:} first validation curves and a $24\times24$ confusion matrix are generated; remaining are failure examples and the 4-page IEEE report.
+\end{itemize}
+\textbf{Team plan.} Remaining work follows the proposal split: J.~Jovanelly (data, baselines, mic/pickup test), J.~Schaeffer (SVM ablations, cross-validation and metrics), J.~George (MLP ablations, figures); all members share analysis and writing.
+
+
+\textbf{Challenges.} (1) Differences between the SVM and the MLP are smaller than the variation between players, so we will compare them fold by fold rather than by means alone. (2) Both models reach near-perfect training scores; regularization and augmentation must be judged on held-out players only. (3) Major/minor and relative-key confusions are a limit of mean chroma itself, which may cap gains from model choice.
+
+\vspace{2pt}
+{\footnotesize
+[1] Q. Xi et al., ``GuitarSet: A dataset for guitar transcription,'' \emph{ISMIR}, 2018. \url{https://zenodo.org/records/3371780}\par
+[2] T. Fujishima, ``Realtime chord recognition of musical sound: A system using Common Lisp Music,'' \emph{ICMC}, 1999.}
+
+\end{document}

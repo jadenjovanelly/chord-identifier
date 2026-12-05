@@ -1,0 +1,153 @@
+{
+  "svm_C_sweep": {
+    "0.1": {
+      "train_f1": 0.36266540335696823,
+      "val_f1": 0.35713523374935896
+    },
+    "1": {
+      "train_f1": 0.6529603994927045,
+      "val_f1": 0.5697319326224225
+    },
+    "10": {
+      "train_f1": 0.9347647057727629,
+      "val_f1": 0.7120744469347127
+    },
+    "100": {
+      "train_f1": 0.9999004780772737,
+      "val_f1": 0.7091630635209824
+    },
+    "1000": {
+      "train_f1": 1.0,
+      "val_f1": 0.7049249185734042
+    }
+  },
+  "svm_rbf_best": {
+    "params": {
+      "clf__C": "10",
+      "clf__gamma": "0.01",
+      "clf__kernel": "rbf"
+    },
+    "train_f1": 0.9347647057727629,
+    "val_f1": 0.7120744469347127
+  },
+  "svm_linear_best": {
+    "params": {
+      "clf__C": "0.1",
+      "clf__kernel": "linear"
+    },
+    "train_f1": 0.8726427632412982,
+    "val_f1": 0.7025425553159441
+  },
+  "mlp_width_sweep": {
+    "(16,)": {
+      "alpha": "0.01",
+      "train_f1": 0.9728182696063224,
+      "val_f1": 0.7761379299534571
+    },
+    "(32,)": {
+      "alpha": "0.01",
+      "train_f1": 0.994052383819041,
+      "val_f1": 0.7567908897236989
+    },
+    "(64,)": {
+      "alpha": "0.01",
+      "train_f1": 0.9967350318050409,
+      "val_f1": 0.7540233324129689
+    },
+    "(128,)": {
+      "alpha": "0.0001",
+      "train_f1": 1.0,
+      "val_f1": 0.7556686172741957
+    },
+    "(64, 32)": {
+      "alpha": "0.01",
+      "train_f1": 0.9975826787020398,
+      "val_f1": 0.7587237835249702
+    }
+  },
+  "template_errors": {
+    "total": 378,
+    "same_root": 75,
+    "relative": 117,
+    "top": ["B:maj->G#:min (20)", "F:maj->F:min (20)", "E:min->E:maj (17)", "A:maj->F#:min (17)", "A#:maj->G:min (15)"]
+  },
+  "svm_errors": {
+    "total": 276,
+    "same_root": 69,
+    "relative": 75,
+    "top": ["G#:min->G#:maj (12)", "E:maj->C#:min (9)", "G:min->A#:maj (7)", "F#:min->A:maj (7)", "E:min->E:maj (6)"]
+  },
+  "mlp_errors": {
+    "total": 224,
+    "same_root": 52,
+    "relative": 56,
+    "top": ["G#:min->G#:maj (7)", "E:maj->C#:min (7)", "G:min->A#:maj (6)", "B:maj->E:maj (6)", "A:min->A:maj (6)"]
+  },
+  "rootless": {
+    "segments": 71,
+    "svm": {
+      "acc_all": 0.8218205293737896,
+      "acc_rootless": 0.28169014084507044,
+      "acc_without_rootless": 0.847767253044655,
+      "errors_rootless": 51,
+      "errors_all": 276
+    },
+    "mlp": {
+      "acc_all": 0.855390574564235,
+      "acc_rootless": 0.29577464788732394,
+      "acc_without_rootless": 0.8822733423545331,
+      "errors_rootless": 50,
+      "errors_all": 224
+    }
+  },
+  "examples": [
+    {
+      "kind": "correct",
+      "index": 990,
+      "track": "03_SS1-100-C#_comp",
+      "start": 9.6,
+      "end": 14.399999999999999,
+      "label": "F#:maj/1",
+      "true": "F#:maj",
+      "pred": "F#:maj",
+      "confidence": 0.9981195330619812,
+      "rootless": false
+    },
+    {
+      "kind": "same root, wrong major/minor",
+      "index": 1439,
+      "track": "05_Rock2-142-D_comp",
+      "start": 10.140845070422536,
+      "end": 13.52112676056338,
+      "label": "D:min7/1",
+      "true": "D:min",
+      "pred": "D:maj",
+      "confidence": 0.9836964011192322,
+      "rootless": false
+    },
+    {
+      "kind": "relative major/minor",
+      "index": 861,
+      "track": "03_Funk3-112-C#_comp",
+      "start": 6.428571428571429,
+      "end": 8.571428571428571,
+      "label": "F:min7(*1)/5",
+      "true": "F:min",
+      "pred": "G#:maj",
+      "confidence": 0.9919712543487549,
+      "rootless": true
+    },
+    {
+      "kind": "other error",
+      "index": 841,
+      "track": "03_Funk2-108-Eb_comp",
+      "start": 20.0,
+      "end": 22.22222222222222,
+      "label": "C#:9(*1)/3",
+      "true": "C#:maj",
+      "pred": "G#:min",
+      "confidence": 0.9843235611915588,
+      "rootless": true
+    }
+  ]
+}
