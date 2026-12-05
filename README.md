@@ -1,4 +1,4 @@
-# Guitar Chord Recognition from Audio: SVM vs. Neural Network on GuitarSet
+# Guitar Chord Recognition from Audio: SVM vs. MLP on GuitarSet
 
 CMPE-677 Machine Intelligence (RIT, Fall 2026) final project.
 Team: Jaden Jovanelly, Jack Schaeffer, Joseph George.
@@ -58,9 +58,7 @@ chord_identifier/
     10_make_figures.py     # report figures -> results/figures/*.png
     11_train_demo_model.py # live-demo models -> models/demo_models.joblib
   demo/app.py              # live microphone demo
-  docs/                    # assignment PDF; references/ (cited papers); proposal/ (proposal, status report);
-                           # report/ (final report, IEEE LaTeX project for Overleaf);
-                           # planning/ (report outline, lecture mapping; internal)
+  docs/                    # proposal/ (proposal, status report); report/ (final report, IEEE LaTeX project)
   cache/  models/          # generated, not committed
   results/                 # generated results (JSON, CSV), figures/, and results.ipynb: every number and
                            # figure, with how to read each
@@ -119,15 +117,15 @@ All code in `src/` and `scripts/` was written for this project; no code was copi
 
 ## References
 
-The papers the report cites. Open-access copies are in `docs/references/`.
+The papers the report cites.
 
 1. Q. Xi, R. M. Bittner, J. Pauwels, X. Ye, and J. P. Bello, "GuitarSet: A dataset for guitar transcription," *Proc. ISMIR*, 2018.
-2. T. Fujishima, "Realtime chord recognition of musical sound: A system using Common Lisp Music," *Proc. ICMC*, 1999. (PDF to be saved by hand from https://quod.lib.umich.edu/i/icmc/bbp2372.1999.446/.)
+2. T. Fujishima, "Realtime chord recognition of musical sound: A system using Common Lisp Music," *Proc. ICMC*, 1999. https://quod.lib.umich.edu/i/icmc/bbp2372.1999.446/
 3. A. Eppler et al., "A real-time system for hands-free guitar loop recording and detection of chords and rhythm styles," *ISMIR Late-Breaking Demos*, 2016.
 4. C. Raffel et al., "mir_eval: A transparent implementation of common MIR metrics," *Proc. ISMIR*, 2014.
 5. B. McFee et al., "librosa: Audio and music signal analysis in Python," *Proc. SciPy*, 2015.
-6. C. Cortes and V. Vapnik, "Support-vector networks," *Machine Learning*, vol. 20, no. 3, pp. 273-297, 1995. (Paywalled; not in `docs/`.)
-7. D. E. Rumelhart, G. E. Hinton, and R. J. Williams, "Learning representations by back-propagating errors," *Nature*, vol. 323, pp. 533-536, 1986. (Paywalled; not in `docs/`.)
+6. C. Cortes and V. Vapnik, "Support-vector networks," *Machine Learning*, vol. 20, no. 3, pp. 273-297, 1995.
+7. D. E. Rumelhart, G. E. Hinton, and R. J. Williams, "Learning representations by back-propagating errors," *Nature*, vol. 323, pp. 533-536, 1986.
 8. F. Pedregosa et al., "Scikit-learn: Machine learning in Python," *JMLR*, vol. 12, pp. 2825-2830, 2011.
 
 ## Possible future work (outside the course project)

@@ -29,3 +29,9 @@ docs/report/*.fdb_latexmk
 docs/report/*.out
 docs/report/*.synctex.gz
 docs/report/main.pdf
+
+# course material, copies of cited papers and internal team notes (kept locally, not published)
+docs/final_project.pdf
+docs/references/
+docs/planning/
+TODO.md

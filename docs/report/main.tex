@@ -8,12 +8,17 @@
 \usepackage{xcolor}
 \graphicspath{{figures/}}
 
-% placeholder text for sections not drafted yet; delete when done
+% slightly tighter space between floats (figures, tables) and text
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+
+% placeholder text for parts still to be filled in; delete when done
 \newcommand{\draft}[1]{\textcolor{gray}{\textit{[Draft: #1]}}}
 
 \begin{document}
 
-\title{Guitar Chord Recognition from Audio:\\SVM vs.\ Neural Network on GuitarSet}
+\title{Guitar Chord Recognition from Audio:\\SVM vs.\ MLP on GuitarSet}
 
 \author{\IEEEauthorblockN{Jaden Jovanelly, Jack Schaeffer, Joseph George}
 \IEEEauthorblockA{CMPE-677 Machine Intelligence, Rochester Institute of Technology}}
@@ -21,63 +26,90 @@
 \maketitle
 
 \begin{abstract}
-\draft{about 120 words: task, dataset, two models, evaluation on unseen guitarists, best result (MLP 85.3\% accuracy, macro-F1 0.783), one key finding.}
+We name the chord played in a short acoustic guitar recording as one of 24 classes (12 roots, major or minor). Each chord segment of the GuitarSet recordings is described by 24 chroma (pitch-class energy) features, and we compare a soft-margin support vector machine (SVM) with a multilayer perceptron (MLP) against a template-matching baseline. Every guitarist is held out of training in turn, with hyperparameters tuned on the other players. The MLP reaches 85.3\% accuracy and a macro-averaged F1 score (macro-F1) of 0.783, ahead of the SVM (82.4\%, 0.736) and template matching (76.0\%, 0.673). Ablations show that the choice of features matters as much as the choice of model, and both learned models lose accuracy when the training and test audio come from different microphones.
 \end{abstract}
 
 \section{Introduction}
-\draft{the problem; why it is hard; related work: Fujishima~\cite{fujishima1999} (chroma and template matching, our baseline) and Eppler et al.~\cite{eppler2016} (real-time guitar chord detection); what we did.}
+Recognizing chords from audio is a basic task in music information retrieval. It is hard because guitarists voice the same chord in different ways (choosing which strings and octaves to play), recordings differ in room and microphone, and related chords share notes. We study a focused version of the problem: given an audio segment that contains one chord, name it as one of the 24 major and minor triads.
+
+A chord is several notes sounded together. Notes an octave apart share a \emph{pitch class}, so there are 12 pitch classes (C, C\#, D, \dots, B, where \# means sharp), each one semitone (one piano key) apart. A \emph{triad} has a root, a third and a fifth: a major triad adds the notes 4 and 7 semitones above the root (C--E--G), and a minor triad the notes 3 and 7 above it (C--D\#--G). Twelve roots and two qualities give our 24 classes; we write minor chords with the suffix m (Cm is C minor). Major and minor chords on the same root differ in one note, and \emph{relative} chords (C major and A minor) share two of their three notes, which makes both pairs easy to confuse.
+
+Fujishima~\cite{fujishima1999} introduced the 12-bin pitch-class profile (chroma) and recognized chords by matching it against binary chord templates; we re-implement this method as our baseline. Eppler et al.~\cite{eppler2016} used template matching for real-time chord detection on live guitar audio. Our question is how much two learned models, a soft-margin support vector machine (SVM, Version A) and a multilayer perceptron (MLP, Version B), gain over such a fixed rule when tested on guitarists they have never heard.
 
 \section{Methodology}
-\draft{features (chroma CQT~\cite{mcfee2015librosa}, mean and standard deviation, z-score); Version A SVM~\cite{cortes1995svm}; Version B MLP~\cite{rumelhart1986backprop}; template baseline~\cite{fujishima1999}; ``not recognized'' answer. Implementation: scikit-learn~\cite{pedregosa2011sklearn}.}
+Both learned models, their training rules and the metrics follow the course lecture notes~\cite{merkel2026notes}; all models use scikit-learn~\cite{pedregosa2011sklearn}.
 
-Soft-margin SVM:
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{examples.png}
+\caption{Mean chroma (the 12 mean features) of four held-out segments; orange bars are the notes of the true chord. Panels (c) and (d) are chords labeled without their root.}
+\label{fig:examples}
+\end{figure*}
+
+\subsection{Features}
+For each segment we compute chroma from a constant-Q transform (CQT) with the librosa Python library~\cite{mcfee2015librosa}. The CQT measures the audio's energy in frequency bins spaced like piano keys (12 per octave, from C2 at 65\,Hz), and the chroma step adds together the bins an octave apart. Every frame (a short analysis window, one every 23\,ms) thus gives the energy of the 12 pitch classes, scaled so the loudest is 1. Taking the mean and standard deviation of each pitch class over the segment's frames gives 24 features. Fig.~\ref{fig:examples} shows the 12 means for four segments: in a correctly recognized chord (a), the three chord tones are the tallest bars. Each feature $u_j$ is z-score normalized, $\tilde{u}_j = (u_j-\mu_j)/\sigma_j$, where $\mu_j$ and $\sigma_j$ are its mean and standard deviation on the training players only, so all features have mean 0 and standard deviation 1 and none dominates the distances used below. The 24 normalized features of a segment form its feature vector $\mathbf{u}$.
+
+\subsection{Version A: Support Vector Machine}
+For two classes with labels $y = \pm 1$, an SVM finds the boundary $\mathbf{w}\cdot\mathbf{u} + w_0 = 0$, with weight vector $\mathbf{w}$ and bias $w_0$, that leaves the widest margin, $2/\|\mathbf{w}\|$ ($\|\cdot\|$ is the Euclidean length), between the classes. The soft-margin SVM~\cite{cortes1995svm}, as formulated in~\cite{merkel2026notes}, solves
 \begin{equation}
 \begin{split}
 &\min_{\mathbf{w},w_0,\boldsymbol{\xi}} \ \tfrac{1}{2}\|\mathbf{w}\|_2^2 + C\sum_p \xi_p \\
-&\text{s.t.} \quad y^{(p)}\big(\mathbf{w}\cdot\mathbf{u}^{(p)}+w_0\big) \ge 1-\xi_p,\ \ \xi_p \ge 0
+&\text{subject to} \ y^{(p)}\big(\mathbf{w}\cdot\mathbf{u}^{(p)}+w_0\big) \ge 1-\xi_p,\ \ \xi_p \ge 0,
 \end{split}
 \end{equation}
-RBF kernel, with $\gamma = 1/(2\sigma^2)$:
+where $p$ indexes the training segments, the slack $\xi_p$ lets segment $p$ fall inside the margin or on the wrong side, and the penalty $C$ sets the price: a small $C$ keeps the margin wide and tolerates training errors, a large $C$ fits the training data closely. A kernel $K$ replaces the dot product so that the boundary can curve. We use a linear kernel (a flat boundary) or the radial basis function (RBF) kernel
 \begin{equation}
-K\big(\mathbf{u}^{(p)},\mathbf{u}^{(q)}\big) = \exp\!\left(-\frac{\|\mathbf{u}^{(p)}-\mathbf{u}^{(q)}\|^2}{2\sigma^2}\right)
+K\big(\mathbf{u}^{(p)},\mathbf{u}^{(q)}\big) = \exp\!\left(-\frac{\|\mathbf{u}^{(p)}-\mathbf{u}^{(q)}\|^2}{2\sigma^2}\right),
 \end{equation}
-MLP loss (softmax cross-entropy with $L_2$ penalty):
+which rates two segments as similar when their features are close; the kernel width $\sigma$ sets how close. We write it with $\gamma = 1/(2\sigma^2)$: a larger $\gamma$ makes similarity fade faster with distance, giving a more flexible boundary. The 24 classes are handled one-vs-one: one binary SVM for each pair of chords ($24 \times 23/2 = 276$), and the chord that wins the most pairs is the answer.
+
+\subsection{Version B: Multilayer Perceptron}
+Each hidden unit (a unit between the input and output layers) computes a weighted sum $z$ of its inputs and passes it through the sigmoid $1/(1+e^{-z})$. The output layer has one unit per chord, and the softmax $\hat{y}_k = e^{z_k}/\sum_j e^{z_j}$ turns the 24 output sums $z_k$ into probabilities that sum to 1. Following~\cite{merkel2026notes}, the weights are trained by backpropagation~\cite{rumelhart1986backprop} on the cross-entropy loss with an $L_2$ penalty,
 \begin{equation}
-\mathcal{L} = -\frac{1}{n}\sum_p\sum_k y_k^{(p)}\log\hat{y}_k^{(p)} + \frac{\lambda}{2n}\sum_{i,k} w_{k,i}^2
+\mathcal{L} = -\frac{1}{n}\sum_p\sum_k y_k^{(p)}\log\hat{y}_k^{(p)} + \frac{\lambda}{2n}\sum_{i,k} w_{k,i}^2,
 \end{equation}
+where $n$ is the number of training segments, $y_k^{(p)}$ is 1 if chord $k$ is the true chord of segment $p$ and 0 otherwise, $w_{k,i}$ is the weight from unit $i$ to unit $k$, so the loss is low when the true chord gets a high probability; the penalty $\lambda$ discourages large weights, which limits overfitting. Backpropagation gives the gradient of $\mathcal{L}$ for every weight, and mini-batch gradient descent steps the weights against the gradient of 32 segments at a time, with learning rate $\alpha = 0.05$ and momentum $\mu = 0.9$ (a share of the previous step, which smooths the updates), until the loss stops improving or for 1000 epochs (passes over the data).
+
+\subsection{Baseline: Template Matching}
+Following~\cite{fujishima1999}, each chord is a binary template with ones at its root, third and fifth. A segment's 12 mean chroma values are compared with all 24 templates by cosine similarity (the dot product divided by both vector lengths, which compares the shape of the chroma rather than its loudness), and the closest template wins; nothing is learned.
+
+\subsection{``Not Recognized'' Answer}
+A deployed system also hears chords outside the 24. The MLP therefore answers ``not recognized'' when its top softmax probability is below a threshold $t$, chosen on the training players to maximize the share of right answers.
 
 \section{Experimental Setup}
-\draft{GuitarSet~\cite{xi2018guitarset}; label rule (third and fifth required, root may be left out; parsed with mir\_eval~\cite{raffel2014mireval}); leave-one-player-out with nested tuning; metrics; search ranges; software.}
+\subsection{Dataset and Labels}
+GuitarSet~\cite{xi2018guitarset} contains 360 excerpts of about 30\,s recorded by 6 guitarists in 5 styles. We use the 180 comping excerpts, in which the guitarist accompanies with chords, and cut them at the annotated chord changes, so each segment holds one performed chord (median length 2.2\,s). All experiments use the room-microphone recording; the recording from the guitar's pickup, a sensor that captures the strings directly, is used only in Section~\ref{sec:recording}.
 
+Chord labels are parsed with the mir\_eval Python library~\cite{raffel2014mireval}. A segment is labeled major if its chord contains a major third (4 semitones above the root) and a perfect fifth (7 semitones), and minor if it contains a minor third (3 semitones) and a perfect fifth; added notes are ignored (G7, a G major chord with an added seventh, counts as G) and the root may be left out. This corrects our status report, which listed the root as required: 71 segments are labeled without their root. The result is 1{,}549 segments (1{,}166 major, 383 minor), 181 to 315 per player and 15 to 138 per chord. The other 611 segments (power chords with only a root and fifth, suspended chords with a second or fourth instead of a third, diminished and augmented chords with an altered fifth, and chords with no fifth) are used only to test the ``not recognized'' answer.
+
+\subsection{Training and Testing}
+We use leave-one-player-out cross-validation: each guitarist is the test set once, so no player appears in both training and test data. Hyperparameters are the settings fixed before training ($C$ and $\gamma$ for the SVM, the network size and $\lambda$ for the MLP). Inside each training split, a second (inner) 5-fold cross-validation, in which each of the five remaining players validates once, tries every combination and keeps the one with the best validation macro-F1; the model is then retrained with it on all five players and tested once on the held-out player of that outer fold. The search covers the RBF SVM with $C \in \{0.1, 1, \dots, 1000\}$ and $\gamma \in \{0.001, 0.003, \dots, 0.1\}$, the linear SVM with $C \in \{0.01, \dots, 100\}$, and the MLP with 16, 32, 64 or 128 hidden units (or two layers of 64 and 32) and $\lambda \in \{10^{-4}, \dots, 10^{-1}\}$. The 144-value log-magnitude CQT features listed in our proposal were not run.
+
+\subsection{Code, Reproducibility and Live Demo}
+All code is public~\cite{jovanelly2026repo}. After GuitarSet is downloaded, one command (\texttt{python run\_all.py}) reruns every experiment in Python 3.11 with scikit-learn 1.9, and a notebook shows every number, table and figure in this paper. The repository also includes a live demo: a guitarist strums into a microphone, and the MLP, trained on all six players, names the chord or answers ``not recognized.''
+
+\subsection{Metrics}
+We report accuracy and macro-F1~\cite{merkel2026notes}. Because major chords outnumber minor ones three to one, accuracy mostly reflects the common chords. For one chord, true positives ($TP$) count its segments predicted correctly, false positives ($FP$) other segments predicted as it, and false negatives ($FN$) its segments predicted as something else. Its F1 score, the harmonic mean of precision $TP/(TP+FP)$ and recall $TP/(TP+FN)$, is
 \begin{equation}
-F_1 = \frac{2\,TP}{2\,TP+FP+FN}
+F_1 = \frac{2\,TP}{2\,TP+FP+FN},
 \end{equation}
-
-\begin{table}[t]
-\centering
-\caption{Dataset: chord segments from the 180 GuitarSet comping recordings}
-\label{tab:data}
-\begin{tabular}{@{}lr@{}}
-\toprule
-Segments used (major / minor) & 1{,}549 (1{,}166 / 383) \\
-Segments left out (not a major or minor chord) & 611 \\
-Segments per player (6 players) & 181 to 315 \\
-Segments per chord (24 chords) & 15 to 138 \\
-Median segment length & 2.2 s \\
-\bottomrule
-\end{tabular}
-\end{table}
+and macro-F1 averages it over the 24 chords with equal weight, so a rare minor chord counts as much as a common major chord. Scores are averaged over the 6 held-out players (mean $\pm$ standard deviation).
 
 \section{Results}
-\draft{main comparison; ablations and Fig.~\ref{fig:tuning}; recording change; per-chord results and fallback; examples (Fig.~\ref{fig:examples}).}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{per_player.png}
+\caption{Macro-F1 of each system on each held-out player (one bar per test fold).}
+\label{fig:players}
+\end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Main results, mean $\pm$ std over the 6 held-out players (room-mic audio)}
+\caption{Main results on the 6 held-out players (mean $\pm$ standard deviation; 1{,}549 segments, 24 chords)}
 \label{tab:main}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-System & Accuracy (\%) & Macro-F1 \\
+System & Accuracy (\%) & Macro-F1 (0--1) \\
 \midrule
 Template matching~\cite{fujishima1999} & $76.0 \pm 8.0$ & $0.673 \pm 0.088$ \\
 Version A: SVM & $82.4 \pm 6.6$ & $0.736 \pm 0.065$ \\
@@ -86,65 +118,102 @@ Version B: MLP & $\mathbf{85.3 \pm 5.1}$ & $\mathbf{0.783 \pm 0.062}$ \\
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
-\centering
-\caption{Ablations: macro-F1 (players better / same / worse than the main system)}
-\label{tab:ablations}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Change & SVM & MLP \\
-\midrule
-Main system (24 values) & 0.736 & 0.783 \\
-12 values (no std) & 0.781 (6/0/0) & 0.811 (4/0/2) \\
-Smaller settings added & 0.734 (0/5/1) & 0.783 (0/6/0) \\
-Learning rate tuned & n/a & 0.802 (2/4/0) \\
-Train on chords missing the fifth & 0.727 (2/0/4) & 0.777 (3/0/3) \\
-Chroma rotation & 0.790 (6/0/0) & 0.777 (4/0/2) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Recording change: macro-F1, training audio $\rightarrow$ test audio}
-\label{tab:recording}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Train $\rightarrow$ test & SVM & MLP \\
-\midrule
-mic $\rightarrow$ mic & 0.736 & 0.783 \\
-mic $\rightarrow$ pickup & 0.548 & 0.651 \\
-pickup $\rightarrow$ mic & 0.536 & 0.613 \\
-pickup $\rightarrow$ pickup & 0.742 & 0.813 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Main Comparison}
+Table~\ref{tab:main} shows that both learned models beat template matching, and the MLP is best on both metrics. Fig.~\ref{fig:players} breaks macro-F1 down by held-out player. The MLP beats the SVM on every player except player 0, template matching is best on player 2, and player 5 is the hardest for both learned models. The MLP--SVM gap (0.047) is smaller than the spread between players (MLP macro-F1 from 0.68 to 0.87), hence the large standard deviations.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{tuning_curves.png}
-\caption{Inner cross-validation macro-F1 against model capacity, averaged over the 6 folds.}
+\caption{Inner cross-validation macro-F1 against model capacity, averaged over the 6 outer folds. Stars mark the best validation score.}
 \label{fig:tuning}
 \end{figure}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{examples.png}
-\caption{\draft{caption: mean chroma of four held-out segments (orange: notes of the true chord); the last two are labeled without their root.}}
-\label{fig:examples}
-\end{figure*}
+\subsection{Model Size and Hyperparameters}
+Fig.~\ref{fig:tuning} plots inner cross-validation macro-F1 on the training folds (solid) and validation folds (dashed) as each model gets more flexible. In (a), raising the SVM's $C$ from 0.1 to 1000 lifts the training score from 0.36 to 1.00, while validation levels off at 0.71 from $C = 10$; the growing gap between the curves is overfitting. In (b), every MLP size fits the training folds almost perfectly, and the smallest network (16 units) validates best (0.78).
 
-\section{Analysis of Results}
-\draft{SVM vs.\ MLP fold by fold; bias and variance; features; errors (Fig.~\ref{fig:confusion}); chords without a root; why the recording change hurts; per player; literature; limits.}
+\begin{table}[t]
+\centering
+\caption{Ablations: macro-F1, with the number of held-out players better / same / worse than the main system}
+\label{tab:ablations}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Change from the main system & SVM & MLP \\
+\midrule
+None (main system, 24 features) & 0.736 & 0.783 \\
+Only the 12 mean features & 0.781 (6/0/0) & 0.811 (4/0/2) \\
+Rotated copies of each segment ($\times 12$) & 0.790 (6/0/0) & 0.777 (4/0/2) \\
+Chords missing the fifth added & 0.727 (2/0/4) & 0.777 (3/0/3) \\
+Learning rate tuned per fold & --- & 0.802 (2/4/0) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablations}
+An ablation changes one part of the system, keeping the rest fixed, to measure its effect (Table~\ref{tab:ablations}). Dropping the 12 standard deviations helps the SVM on all 6 players and the MLP on 4. Training on 12 transposed copies of each segment (every note shifted by the same number of semitones, done by rotating the 12 chroma values and the label together) helps the SVM on all 6 players but not the MLP. Adding chords that lack a fifth does not help. The learning rate $\alpha = 0.05$ was first set in a check that also showed one held-out player's score; re-tuning it on training players alone picks 0.05 in 4 of 6 folds.
+
+\begin{table}[t]
+\centering
+\caption{Recording change: macro-F1 when training and test audio come from the room microphone (mic) or the guitar pickup}
+\label{tab:recording}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Training $\rightarrow$ test audio & SVM & MLP & Template \\
+\midrule
+mic $\rightarrow$ mic (main results) & 0.736 & 0.783 & 0.673 \\
+mic $\rightarrow$ pickup & 0.548 & 0.651 & 0.795 \\
+pickup $\rightarrow$ mic & 0.536 & 0.613 & 0.673 \\
+pickup $\rightarrow$ pickup & 0.742 & 0.813 & 0.795 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Recording Change}
+\label{sec:recording}
+Table~\ref{tab:recording} trains on one recording of each take (room microphone or pickup) and tests on the other, reusing each fold's settings from the main run; template matching has no training, so its score depends only on the test audio. Both learned models lose 0.13 to 0.21 macro-F1 when the source changes, in either direction, while template matching scores higher on pickup audio.
+
+\subsection{Per-Chord Accuracy and ``Not Recognized''}
+With the MLP, all 12 major chords and four minor chords reach an F1 of at least 0.80; Cm and D\#m are weakest (0.48 and 0.38). Recall is 90\% for major and 71\% for minor chords.
+
+Table~\ref{tab:fallback} adds the ``not recognized'' answer, scored on known chords (the 24 classes) and unknown ones (left-out segments, except 211 ambiguous chords missing only their fifth). It cuts wrong chord names from 32\% to 20\%, but right answers barely change (68\% to 69\%): it mostly trades wrong names for refusals.
+
+\begin{table}[t]
+\centering
+\caption{MLP with and without the ``not recognized'' answer (\%, mean $\pm$ standard deviation over the 6 held-out players; 1{,}549 known and 400 unknown segments)}
+\label{tab:fallback}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Measure & Without & With \\
+\midrule
+Right answer, all scored segments & $68 \pm 12$ & $69 \pm 9$ \\
+Wrong chord named, all scored segments & $32 \pm 12$ & $20 \pm 13$ \\
+Known chords given a name & $100$ & $87 \pm 5$ \\
+Accuracy on the chords named & $85 \pm 5$ & $90 \pm 4$ \\
+Unknown chords rejected & $0$ & $38 \pm 15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{confusion_mlp.png}
-\caption{MLP confusion matrix, pooled over the 6 held-out players (rows: true chord).}
+\includegraphics[width=0.70\columnwidth]{confusion_mlp.png}
+\caption{MLP confusion matrix on the held-out players, pooled over the 6 folds. Each row is normalized by the number of segments of that chord.}
 \label{fig:confusion}
 \end{figure}
 
+\section{Analysis of Results}
+\subsection{Model Comparison and Overfitting}
+The MLP wins on average and on 5 of 6 players, but 6 test players are too few to claim significance. We found no directly comparable GuitarSet chord result, so our literature comparison is the template method of~\cite{fujishima1999}. Both models reach near-perfect training scores while validation stays between 0.7 and 0.8 (Fig.~\ref{fig:tuning}), a sign of high variance (fitting the training players closely but not new ones) rather than high bias (too simple to fit even the training data)~\cite{merkel2026notes}. This explains why the smallest MLP and a moderate $C$ win, and likely the gain from dropping the 12 standard deviations.
+
+\subsection{Error Types}
+Each row of Fig.~\ref{fig:confusion} shows how one chord's segments were answered: the diagonal is correct answers, and gray lines split major chords (top, left) from minor ones. The lower-left block is minor chords called major (27\% of minor segments); the upper-right block is the reverse (5\%), matching the three-to-one class imbalance. Of the MLP's 224 errors, 23\% confuse major and minor on the same root (Fig.~\ref{fig:examples}b, where the minor third F is weak) and 25\% confuse relative chords that share two notes. The SVM's 276 errors split similarly (25\% and 27\%).
+
+The 71 segments labeled without their root are 4.6\% of the data but cause 50 of the 224 errors. The answer often matches the notes played: an F minor seventh (F--G\#--C--D\#) without its F contains exactly the notes of G\# major (Fig.~\ref{fig:examples}c). Without them, pooled accuracy (all held-out predictions counted together) would rise from 85.5\% to 88.2\% for the MLP (82.2\% to 84.8\% for the SVM); we keep them because they were found by examining test errors.
+
+\subsection{Recording Change and Limitations}
+Pickup audio is drier than room-microphone audio, so models that learned room-microphone patterns transfer poorly, while template matching only needs the loudest notes, which are clearer in pickup audio. Other limits are one dataset, given chord boundaries, as few as 15 examples of some minor chords, shared progressions, and a label rule that requires the third and fifth but not the root.
+
 \section{Team Contributions}
+Table~\ref{tab:team} lists each member's work.
 
 \begin{table}[h]
 \centering
@@ -154,7 +223,7 @@ pickup $\rightarrow$ pickup & 0.742 & 0.813 \\
 \toprule
 Member & Contributions \\
 \midrule
-Jaden Jovanelly & \draft{fill in} \\
+Jaden Jovanelly & Data pipeline and label rule, features, baselines, SVM and MLP experiments, ablations, recording test, analysis, figures, report \\
 Jack Schaeffer & \draft{fill in} \\
 Joseph George & \draft{fill in} \\
 \bottomrule
@@ -162,8 +231,12 @@ Joseph George & \draft{fill in} \\
 \end{table}
 
 \section{Conclusions and Future Work}
-\draft{three sentences of conclusions; future work: 7th chords, mixed recording sources, better unknown-chord detection, full tablature~\cite{wiggins2019tabcnn}.}
+On guitarists never seen in training, an MLP names 24 major and minor chords with 85.3\% accuracy (macro-F1 0.783), ahead of an SVM and template matching. Both learned models overfit, so smaller models and fewer features generalize better, and both suffer when the recording source changes. Future work includes seventh chords, training on several recording sources, and full guitar tablature (which string and fret plays each note)~\cite{wiggins2019tabcnn}.
 
+% references start on their own page (only they may go past page 4)
+\clearpage
+% one blank line between reference entries
+\def\IEEEbibitemsep{\baselineskip}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
