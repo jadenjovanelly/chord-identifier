@@ -1,6 +1,6 @@
 # Live chord-recognition demo: strum a chord into the microphone and see the prediction.
 #   run:  python demo/app.py   (then open http://127.0.0.1:7860)
-# Needs models/demo_models.joblib from scripts/12_train_demo_model.py.
+# Needs models/demo_models.joblib from scripts/11_train_demo_model.py.
 # Demo only: live accuracy is not a reported result (different guitar, room and microphone).
 import csv
 import sys

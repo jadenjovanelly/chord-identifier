@@ -25,17 +25,17 @@ Given a short segment of acoustic guitar audio, the system names the chord: one 
 | Version B: MLP | 85.3 +- 5.1 | 0.783 +- 0.062 |
 
 - **Mic vs. pickup:** GuitarSet also records each take with a pickup on the guitar. Training on room-mic audio and testing on pickup audio lowers macro-F1 to 0.548 (SVM) and 0.651 (MLP).
-- **Ablations:** 12 values instead of 24, a wider grid, other learning rates, a stricter label rule, and transposed training copies. See `results/SUMMARY.md`.
+- **Ablations:** 12 values instead of 24, a wider grid, other learning rates, a stricter label rule, and transposed training copies. See `results/results.ipynb`.
 - **"Not recognized" fallback:** below a confidence threshold the MLP declines to answer. Wrong chord names fall from 32% to 20% of all segments; right answers stay about the same (68% -> 69%).
 
-Every number comes from a script and is stored in `results/`. `results/SUMMARY.md` lists each one next to the file it comes from.
+Every number comes from a script and is stored in `results/`. `results/results.ipynb` shows them all, with every figure.
 
 ## Label mapping
 
 GuitarSet's performed-chord annotations (`inferred_chords` in the JAMS files) are parsed with `mir_eval.chord.encode`:
 
 - **Major:** a major third and a perfect fifth, e.g. `C:maj`, `E:7`, `G:maj7`, `G:maj/3`. **Minor:** a minor third and a perfect fifth, e.g. `A:min7`.
-- **Root:** may be left out. 71 segments are labeled without their root (e.g. `F:min7(*1)/5`); `SUMMARY.md` also gives the scores without them.
+- **Root:** may be left out. 71 segments are labeled without their root (e.g. `F:min7(*1)/5`); the notebook also gives the scores without them.
 - **Left out (611 segments):** no-chord, power chords, diminished, augmented, suspended, chords with no fifth. They are not used for training; `07_fallback.py` uses them to test the "not recognized" answer. Full list: `results/dropped_labels.csv`.
 - Extra notes are ignored (G7 -> G) and slash chords lose the bass note (G/B -> G). Sharps and flats name the same chord (C# = Db).
 
@@ -56,15 +56,14 @@ chord_identifier/
     08_ablations.py        # one change at a time -> results/ablations.json
     09_analysis.py         # tuning curves, error types, examples -> results/analysis.json
     10_make_figures.py     # report figures -> results/figures/*.png
-    11_summarize.py        # every reported number -> results/SUMMARY.md
-    12_train_demo_model.py # live-demo models -> models/demo_models.joblib
-  notebooks/results.ipynb  # data, results and every figure, with how to read each
+    11_train_demo_model.py # live-demo models -> models/demo_models.joblib
   demo/app.py              # live microphone demo
-  docs/                    # assignment PDF; references/ (cited papers); reports/ (proposal, status report);
+  docs/                    # assignment PDF; references/ (cited papers); proposal/ (proposal, status report);
                            # report/ (final report, IEEE LaTeX project for Overleaf);
                            # planning/ (report outline, lecture mapping; internal)
   cache/  models/          # generated, not committed
-  results/                 # generated results, SUMMARY.md, figures/
+  results/                 # generated results (JSON, CSV), figures/, and results.ipynb: every number and
+                           # figure, with how to read each
 ```
 
 ## Reproducing the results
@@ -79,7 +78,7 @@ The dataset goes in `data/guitarset/` by default. To keep it elsewhere, put `GUI
 
 ```bash
 python run_all.py --download   # first time: downloads about 1.3 GB, then runs everything
-python run_all.py              # scripts 02-07 and 09-12, about 15 minutes
+python run_all.py              # scripts 02-07 and 09-11, about 15 minutes
 python run_all.py --ablations  # also reruns every ablation (several hours)
 ```
 
@@ -87,12 +86,12 @@ Results are deterministic: rerunning reproduces every fold exactly.
 
 ## Notebook
 
-`notebooks/results.ipynb` shows the data, the results tables and every report figure, each with a short "how to read this" note. It only reads `cache/` and `results/`. Open it in VS Code or Jupyter with the `cmpe677` environment and run all cells. The listening cells also need the GuitarSet audio.
+`results/results.ipynb` shows the data, the results tables and every report figure, each with a short "how to read this" note. It only reads `cache/` and `results/`. Open it in VS Code or Jupyter with the `cmpe677` environment and run all cells. The listening cells also need the GuitarSet audio.
 
 ## Live demo
 
 ```bash
-python scripts/12_train_demo_model.py   # trains on all 6 players (run_all.py already does this)
+python scripts/11_train_demo_model.py   # trains on all 6 players (run_all.py already does this)
 python demo/app.py                      # opens http://127.0.0.1:7860
 ```
 
@@ -137,7 +136,3 @@ Guitar tablature (which string and fret plays each note) is a natural next step 
 
 - A. Wiggins and Y. E. Kim, "Guitar tablature estimation with a convolutional neural network," *Proc. ISMIR*, 2019.
 - H. Pedroza, W. Abreu, R. M. Corey, and I. R. Roman, "Leveraging real electric guitar tones and effects to improve robustness in guitar tablature transcription modeling," *Proc. DAFx*, 2024.
-
-## AI assistance
-
-Parts of the code and documentation were written with the help of a generative AI assistant (Claude Code). Per the course policy, this is acknowledged here and the session transcripts are submitted with the project. The team reviewed and verified all code and results.

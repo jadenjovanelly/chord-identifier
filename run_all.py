@@ -1,5 +1,5 @@
 # Run the whole pipeline in order. Downloading and the ablations are slow, so they only run when asked.
-#   python run_all.py                scripts 02-07 and 09-12 (needs GuitarSet; about 15 minutes)
+#   python run_all.py                scripts 02-07 and 09-11 (needs GuitarSet; about 15 minutes)
 #   python run_all.py --download     download GuitarSet first (annotations, mic and pickup audio)
 #   python run_all.py --ablations    also rerun every ablation in 08 (several hours)
 import subprocess
@@ -18,7 +18,7 @@ if "--ablations" in sys.argv:
         for model in ["svm", "mlp"]:
             if not (condition == "learning_rate" and model == "svm"):
                 steps.append(["08_ablations.py", condition, model])
-steps += [["09_analysis.py"], ["10_make_figures.py"], ["11_summarize.py"], ["12_train_demo_model.py"]]
+steps += [["09_analysis.py"], ["10_make_figures.py"], ["11_train_demo_model.py"]]
 
 for step in steps:
     print("\n=== " + " ".join(step), flush=True)

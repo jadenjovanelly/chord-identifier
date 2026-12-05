@@ -2,7 +2,7 @@
 data/
 cache/
 
-# live demo: trained model (rebuild with scripts/12_train_demo_model.py) and session logs
+# live demo: trained model (rebuild with scripts/11_train_demo_model.py) and session logs
 models/
 demo/live_log*.csv
 
@@ -16,10 +16,10 @@ __pycache__/
 .ipynb_checkpoints/
 
 # LaTeX build files
-docs/reports/*.aux
-docs/reports/*.log
-docs/reports/*.out
-docs/reports/*.synctex.gz
+docs/proposal/*.aux
+docs/proposal/*.log
+docs/proposal/*.out
+docs/proposal/*.synctex.gz
 docs/report/*.aux
 docs/report/*.log
 docs/report/*.bbl
